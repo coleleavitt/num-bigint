@@ -1,24 +1,21 @@
 //! Randomization of big integers
 
-use rand::Rng;
-use rand::distributions::uniform::{SampleBorrow, SampleUniform, UniformSampler};
-use rand::prelude::*;
-
-use crate::BigInt;
-use crate::BigUint;
-use crate::Sign::*;
-
-use crate::big_digit::BigDigit;
-use crate::bigint::{into_magnitude, magnitude};
-use crate::integer::Integer;
 #[cfg(feature = "prime")]
 use num_iter::range_step;
 use num_traits::Zero;
 #[cfg(feature = "prime")]
 use num_traits::{FromPrimitive, ToPrimitive};
+use rand::Rng;
+use rand::distr::uniform::{SampleBorrow, SampleUniform, UniformSampler};
+use rand::prelude::*;
 
+use crate::Sign::*;
+use crate::big_digit::BigDigit;
+use crate::bigint::{into_magnitude, magnitude};
+use crate::integer::Integer;
 #[cfg(feature = "prime")]
 use crate::prime::probably_prime;
+use crate::{BigInt, BigUint};
 
 pub trait RandBigInt {
     /// Generate a random `BigUint` of the given bit size.
@@ -126,7 +123,7 @@ impl UniformSampler for UniformBigUint {
     type X = BigUint;
 
     #[inline]
-    fn new<B1, B2>(low_b: B1, high_b: B2) -> Self
+    fn new<B1, B2>(low_b: B1, high_b: B2) -> Result<Self, rand::distr::uniform::Error>
     where
         B1: SampleBorrow<Self::X> + Sized,
         B2: SampleBorrow<Self::X> + Sized,
@@ -136,14 +133,14 @@ impl UniformSampler for UniformBigUint {
 
         assert!(low < high);
 
-        UniformBigUint {
+        Ok(UniformBigUint {
             len: high - low,
             base: low.clone(),
-        }
+        })
     }
 
     #[inline]
-    fn new_inclusive<B1, B2>(low_b: B1, high_b: B2) -> Self
+    fn new_inclusive<B1, B2>(low_b: B1, high_b: B2) -> Result<Self, rand::distr::uniform::Error>
     where
         B1: SampleBorrow<Self::X> + Sized,
         B2: SampleBorrow<Self::X> + Sized,
@@ -157,7 +154,11 @@ impl UniformSampler for UniformBigUint {
     }
 
     #[inline]
-    fn sample_single<R: Rng + ?Sized, B1, B2>(low_b: B1, high_b: B2, rng: &mut R) -> Self::X
+    fn sample_single<R: Rng + ?Sized, B1, B2>(
+        low_b: B1,
+        high_b: B2,
+        rng: &mut R,
+    ) -> Result<Self::X, rand::distr::uniform::Error>
     where
         B1: SampleBorrow<Self::X> + Sized,
         B2: SampleBorrow<Self::X> + Sized,
@@ -165,7 +166,7 @@ impl UniformSampler for UniformBigUint {
         let low = low_b.borrow();
         let high = high_b.borrow();
 
-        rng.gen_biguint_range(low, high)
+        Ok(rng.gen_biguint_range(low, high))
     }
 }
 
@@ -184,7 +185,7 @@ impl UniformSampler for UniformBigInt {
     type X = BigInt;
 
     #[inline]
-    fn new<B1, B2>(low_b: B1, high_b: B2) -> Self
+    fn new<B1, B2>(low_b: B1, high_b: B2) -> Result<Self, rand::distr::uniform::Error>
     where
         B1: SampleBorrow<Self::X> + Sized,
         B2: SampleBorrow<Self::X> + Sized,
@@ -193,14 +194,14 @@ impl UniformSampler for UniformBigInt {
         let high = high_b.borrow();
 
         assert!(low < high);
-        UniformBigInt {
+        Ok(UniformBigInt {
             len: into_magnitude(high - low),
             base: low.clone(),
-        }
+        })
     }
 
     #[inline]
-    fn new_inclusive<B1, B2>(low_b: B1, high_b: B2) -> Self
+    fn new_inclusive<B1, B2>(low_b: B1, high_b: B2) -> Result<Self, rand::distr::uniform::Error>
     where
         B1: SampleBorrow<Self::X> + Sized,
         B2: SampleBorrow<Self::X> + Sized,
@@ -218,7 +219,11 @@ impl UniformSampler for UniformBigInt {
     }
 
     #[inline]
-    fn sample_single<R: Rng + ?Sized, B1, B2>(low_b: B1, high_b: B2, rng: &mut R) -> Self::X
+    fn sample_single<R: Rng + ?Sized, B1, B2>(
+        low_b: B1,
+        high_b: B2,
+        rng: &mut R,
+    ) -> Result<Self::X, rand::distr::uniform::Error>
     where
         B1: SampleBorrow<Self::X> + Sized,
         B2: SampleBorrow<Self::X> + Sized,
@@ -226,7 +231,7 @@ impl UniformSampler for UniformBigInt {
         let low = low_b.borrow();
         let high = high_b.borrow();
 
-        rng.gen_bigint_range(low, high)
+        Ok(rng.gen_bigint_range(low, high))
     }
 }
 
